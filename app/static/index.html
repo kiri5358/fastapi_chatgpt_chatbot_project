@@ -1,0 +1,124 @@
+<!-- app/static/index.html -->
+<!-- ------------------------------------------------------------ -->
+<!-- FastAPI가 제공하는 챗봇 화면입니다. -->
+<!-- 제공된 React 예제의 floating chatbot UI를 순수 HTML/CSS/JS 구조로 다시 구현했습니다. -->
+<!-- ------------------------------------------------------------ -->
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <!-- 브라우저가 한글을 정상 표시하도록 UTF-8 문자셋을 지정합니다. -->
+    <meta charset="UTF-8" />
+
+    <!-- 모바일 화면에서도 레이아웃이 화면 너비에 맞게 표시되도록 설정합니다. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- 브라우저 탭에 표시될 제목입니다. -->
+    <title>FastAPI ChatGPT ChatBot</title>
+
+    <!-- 별도로 작성한 CSS 파일을 연결합니다. -->
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+    <!-- 전체 페이지의 메인 영역입니다. -->
+    <main class="page">
+        <!-- 프로젝트 제목과 설명을 표시하는 영역입니다. -->
+        <section class="hero">
+            <h1>FastAPI ChatGPT 챗봇 앱</h1>
+            <p>오른쪽 아래 챗봇 버튼을 눌러 질문을 입력하세요.</p>
+            <p class="notice">API 키가 없으면 데모 모드로 동작하고, API 키를 설정하면 실제 ChatGPT 응답을 받습니다.</p>
+        </section>
+    </main>
+
+    <!-- 오른쪽 아래에 고정되는 챗봇 열기 버튼입니다. -->
+    <button id="chatIcon" class="chat-icon" type="button" aria-label="챗봇 열기">
+        💬
+    </button>
+
+    <!-- 챗봇 모달 창 전체를 감싸는 영역입니다. hidden 클래스가 있으면 보이지 않습니다. -->
+    <section id="chatModal" class="chat-modal hidden" aria-label="챗봇 대화창">
+        <!-- 챗봇 모달의 상단 제목 영역입니다. -->
+        <header class="chat-header">
+            <strong>ChatGPT ChatBot</strong>
+            <div class="header-buttons">
+                <!-- 설정 패널을 여는 버튼입니다. System Instruction, model, temperature 등을 설정합니다. -->
+                <button id="openSettings" class="icon-button" type="button" aria-label="챗봇 설정 열기">⚙</button>
+                <button id="closeChat" class="close-button" type="button" aria-label="챗봇 닫기">×</button>
+            </div>
+        </header>
+
+        <!-- 대화 메시지가 계속 추가되는 영역입니다. -->
+        <div id="chatMessages" class="chat-messages"></div>
+
+        <!-- 사용자 입력 폼입니다. Enter 또는 전송 버튼으로 메시지를 보냅니다. -->
+        <form id="chatForm" class="chat-form">
+            <input id="messageInput" class="chat-input" type="text" placeholder="질문을 입력하세요." autocomplete="off" />
+            <button class="send-button" type="submit">전송</button>
+        </form>
+
+        <!-- 챗봇 설정 패널입니다. hidden 클래스가 있으면 보이지 않고, 채팅 화면 위에 겹쳐서 표시됩니다. -->
+        <section id="settingsPanel" class="settings-panel hidden" aria-label="챗봇 설정">
+            <header class="chat-header">
+                <strong>챗봇 설정</strong>
+                <button id="closeSettings" class="close-button" type="button" aria-label="설정 닫기">×</button>
+            </header>
+
+            <div class="settings-body">
+                <!-- System Instruction 설정 영역입니다. 챗봇의 역할/말투/규칙을 정의합니다. -->
+                <label class="settings-label" for="systemInstructionInput">
+                    System Instruction
+                    <span class="settings-hint">챗봇의 역할과 답변 규칙을 정의합니다. 비워두면 서버 기본값을 사용합니다.</span>
+                </label>
+                <textarea id="systemInstructionInput" class="settings-textarea" rows="3"
+                    placeholder="예: 너는 친절한 파이썬 튜터야. 항상 예제 코드를 함께 보여줘."></textarea>
+
+                <!-- 사용할 모델을 선택하는 영역입니다. -->
+                <label class="settings-label" for="modelSelect">Model</label>
+                <select id="modelSelect" class="settings-select">
+                    <option value="">서버 기본값 사용</option>
+                    <option value="gpt-4o-mini">gpt-4o-mini</option>
+                    <option value="gpt-4o">gpt-4o</option>
+                    <option value="gpt-4.1">gpt-4.1</option>
+                    <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                    <option value="o4-mini">o4-mini</option>
+                    <option value="__custom__">직접 입력...</option>
+                </select>
+                <input id="customModelInput" class="settings-input hidden" type="text"
+                    placeholder="사용할 모델명을 직접 입력하세요." />
+
+                <!-- temperature 값을 조절하는 슬라이더입니다. -->
+                <label class="settings-label" for="temperatureInput">
+                    Temperature
+                    <span id="temperatureValue" class="settings-value">0.7</span>
+                </label>
+                <input id="temperatureInput" class="settings-range" type="range"
+                    min="0" max="2" step="0.1" value="0.7" />
+
+                <!-- top_p 값을 조절하는 슬라이더입니다. -->
+                <label class="settings-label" for="topPInput">
+                    Top P
+                    <span id="topPValue" class="settings-value">1.0</span>
+                </label>
+                <input id="topPInput" class="settings-range" type="range"
+                    min="0" max="1" step="0.05" value="1" />
+
+                <!-- 최대 출력 토큰 수를 지정하는 영역입니다. -->
+                <label class="settings-label" for="maxTokensInput">
+                    Max Output Tokens
+                    <span class="settings-hint">비워두면 서버 기본값(모델 기본 한도)을 사용합니다.</span>
+                </label>
+                <input id="maxTokensInput" class="settings-input" type="number"
+                    min="1" max="32000" step="1" placeholder="예: 1024" />
+            </div>
+
+            <!-- 설정 저장/초기화 버튼 영역입니다. -->
+            <footer class="settings-footer">
+                <button id="resetSettings" class="secondary-button" type="button">기본값으로 초기화</button>
+                <button id="saveSettings" class="send-button" type="button">저장</button>
+            </footer>
+        </section>
+    </section>
+
+    <!-- 챗봇 동작을 담당하는 JavaScript 파일을 연결합니다. -->
+    <script src="/static/app.js"></script>
+</body>
+</html>
